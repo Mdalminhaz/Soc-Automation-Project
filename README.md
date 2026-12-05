@@ -1,144 +1,531 @@
-# Soc-Automation-Project
-Automating SOC using Wazuh, TheHive, and Shuffle 
 
+# SOC Automation Project
 
-## Overview
+![Cybersecurity](https://img.shields.io/badge/Cybersecurity-Blue_Team-blue)
+![Wazuh](https://img.shields.io/badge/SIEM-Wazuh-005571)
+![Shuffle](https://img.shields.io/badge/SOAR-Shuffle-orange)
+![TheHive](https://img.shields.io/badge/Case_Management-TheHive-yellow)
+![Linux](https://img.shields.io/badge/Linux-Ubuntu-E95420)
+![Cloud](https://img.shields.io/badge/Cloud-Vultr-blue)
+![Status](https://img.shields.io/badge/Status-Completed-success)
 
-This project is going to show you how i automate soc operations using wazuh and TheHive while utilizing shuffle.
+## Project Overview
 
-### Diagram Overview
+This project demonstrates the design, deployment, and implementation of an automated Security Operations Center (SOC) environment using Wazuh, Shuffle, and TheHive.
 
-<img width="1140" height="860" alt="Soc Automation rundown" src="https://github.com/user-attachments/assets/346894c4-14ed-4c41-b1cf-b10be6af90a1" />
+The project replicates a real-world SOC environment by integrating endpoint monitoring, threat detection, automated alert enrichment, incident management, and analyst notifications into a centralized security workflow.
 
-This shows the workflow step by step and how we plan to tackle this project.
+Using cloud-hosted infrastructure and security automation tools, the environment processes security events from a Windows endpoint, generates alerts, enriches indicators of compromise (IOCs), and automatically creates investigation alerts for SOC analysts.
 
-#### Step 1: Choose your Server
-i used Vultr to tackle the server portion (you can use Azure or AWS to host the server
+The primary objective of this project was to gain hands-on experience in security operations, incident response, SIEM administration, SOAR integration, and cloud infrastructure management while reducing repetitive manual security tasks.
 
-I opened two VMs one hosting TheHive and the other for Wazuh 
+---
 
-<img width="1490" height="436" alt="image" src="https://github.com/user-attachments/assets/22dd9106-49bd-4f58-b81c-1cd44c338f42" />
+## Project Objectives
 
+- Deploy a cloud-based SOC infrastructure.
+- Configure a centralized SIEM environment using Wazuh.
+- Collect and analyze Windows endpoint security telemetry.
+- Integrate security automation using Shuffle SOAR.
+- Enrich indicators of compromise using VirusTotal.
+- Automate security alert creation in TheHive.
+- Configure automated email notifications.
+- Simulate and investigate security events.
+- Establish an end-to-end security detection and incident response workflow.
 
-#### Step 2: Access Wazuh Manager
+---
 
-* firstly SSH into your wazuh via the console on vultr or your personal CMD
+## SOC Architecture
 
-with the command "ssh username@yourpublicip" followed by your password
+```mermaid
+flowchart TD
+    A[Windows 11 Endpoint] --> B[Wazuh Agent]
+    B --> C[Wazuh Manager / SIEM]
+    C --> D[Shuffle / SOAR]
+    D --> E[VirusTotal Threat Intelligence]
+    E --> D
+    D --> F[TheHive Incident Management]
+    D --> G[Automated Email Notification]
+    F --> H[SOC Analyst]
+    G --> H
+    H --> I[Investigation and Incident Response]
+```
 
+### Workflow Overview
 
-* after you're signed in you can access your wazuh Manager using your username and password which can be found by following the wazuh installation module.
+1. Security events are generated on the Windows endpoint.
+2. The Wazuh Agent collects and forwards endpoint telemetry.
+3. Wazuh analyzes security events and generates alerts.
+4. Qualifying alerts are forwarded to Shuffle through a webhook.
+5. Shuffle extracts relevant indicators of compromise.
+6. VirusTotal enriches supported indicators with threat intelligence.
+7. Shuffle automatically creates security alerts in TheHive.
+8. Email notifications are sent to the SOC analyst.
+9. The analyst reviews the alert and performs incident investigation.
 
-<img width="1881" height="895" alt="image" src="https://github.com/user-attachments/assets/2d6af689-6dbf-4063-b5c5-bba0179dafd2" />
+---
 
-#### Step 3: Access and configure Cassandra
+## Technologies Used
 
-* firstly access TheHive using ssh again using your personal CMD
+| Technology | Function |
+|---|---|
+| Wazuh | Security Information and Event Management (SIEM) |
+| Shuffle | Security Orchestration, Automation and Response (SOAR) |
+| TheHive | Incident response and case management |
+| VirusTotal | Threat intelligence and IOC enrichment |
+| Apache Cassandra | Database management |
+| Elasticsearch | Data indexing and search |
+| Vultr | Cloud infrastructure hosting |
+| Ubuntu Server | Linux server environment |
+| Windows 11 | Endpoint monitoring and security testing |
+| SSH | Secure remote administration |
+| REST APIs | Communication between security platforms |
+| Webhooks | Automated security alert forwarding |
 
-with the command ssh username@yourpublic ip followed by your password
+---
 
-* after we're gonna want to configure the Cassandra storage file
+## Lab Environment
 
- by using the command: nano etc/cassandra/cassandra.yml
+The SOC infrastructure was deployed using Vultr cloud services, with separate virtual machines dedicated to security monitoring and incident management.
 
-Change the following:
+| System | Operating System | Purpose |
+|---|---|---|
+| Virtual Machine 1 | Ubuntu Server | Wazuh Manager and SIEM |
+| Virtual Machine 2 | Ubuntu Server | TheHive, Cassandra and Elasticsearch |
+| Endpoint | Windows 11 | Security event generation and monitoring |
+| Shuffle | SOAR Platform | Security workflow automation |
+| VirusTotal | Cloud API | Threat intelligence enrichment |
 
-###### (Small tip Use Cntrl w to search through what you need)
+Separating the infrastructure into dedicated systems improves resource management, scalability, troubleshooting, and service isolation.
 
-* cluster_name: whatever name you want
-* listen_address: TheHive instance IP address
-* rpc_address: TheHive instance IP Address 
+For additional setup information, refer to
+[Prerequisite.md](./Prerequisite.md).
 
-then after press cntrl x then y to save then enter
+---
 
-following this we have to stop the process by stopping Cassandra
+## Project Implementation
 
-###### (small tip using tab helps auto complete commands)
+### Step 1: Deploy Cloud Infrastructure
 
-using the command: systemctl stop cassandra.service
+Two virtual machines were provisioned using Vultr to host the core SOC infrastructure.
 
-rm -rf /var/lib/cassandra/*
+The first virtual machine was dedicated to Wazuh, while the second hosted TheHive and its supporting database and indexing services.
 
-then we will start the new Cassandra with our new configurations 
+Secure remote access was established using SSH.
 
-using command: systemctl start cassandra.service 
-followed by systemctl status cassandra.service
+```bash
+ssh username@SERVER_IP
+```
 
-<img width="887" height="62" alt="image" src="https://github.com/user-attachments/assets/f80801e0-c064-474e-9c6c-287a75808d12" />
+Cloud firewall rules were configured to permit the required communication between services while restricting unnecessary network access.
 
-#### Step 3a: Configure Elastic search
+### Step 2: Install and Configure Wazuh
 
-we first  start by
+Wazuh was deployed as the centralized SIEM platform responsible for collecting, analyzing, and monitoring security events.
 
-Entering the following command: nano /etc/elasticsearch/elasticsearch.yml
+The Wazuh environment provides:
 
-change the following:
-* change cluster.name: to whatevername you want and remove the # 
-* change node.name: remove the #
-* change network.host: the public ip of ur instance and remove #
-* change http.port:9200 by removing #
-* change cluster.initial_master_nodes: get rid of node 2 and the #
+- Endpoint security monitoring
+- Log collection and analysis
+- Threat detection
+- File integrity monitoring
+- Security alert generation
+- Security event investigation
 
-save it by using: Cntl + x then press y then Enter
+The Wazuh dashboard was used to monitor connected endpoints, review security alerts, and investigate suspicious activity.
 
-type in the following to start: Systemctl start elasticsearch 
-then type: systemctl status elasticsearch (to make sure its goood)
+### Step 3: Configure Apache Cassandra
 
-<img width="1232" height="66" alt="image" src="https://github.com/user-attachments/assets/17836af7-cb8a-41bb-ba90-efdeb2f84f66" />
+Apache Cassandra was configured as the database backend supporting TheHive.
 
+The Cassandra configuration file was modified to establish the appropriate cluster and network configuration.
 
-#### Step 4: Configure the Hive
+```bash
+sudo nano /etc/cassandra/cassandra.yaml
+```
 
-before we start we want to make sure we change owner from root so that the owner and group is TheHive
+Configuration included:
 
-we first check by cd to the directory with the files 
+- Cluster name
+- Listen address
+- RPC address
+- Seed configuration
+- Network communication
 
-By typing the command: /opt/thp# ll (ll shows the files and permissions) 
-then to change the permissions: chown -R thehive:thehive /opt/thp
+Following configuration, the Cassandra service was restarted.
 
-Should look like this:
+```bash
+sudo systemctl restart cassandra
+sudo systemctl status cassandra
+```
 
-<img width="737" height="295" alt="image" src="https://github.com/user-attachments/assets/402098d7-380b-4ba1-bfda-308c2ef6b3cc" />
+### Step 4: Configure Elasticsearch
 
-Then to configure TheHuve
-type: nano /etc/thehive/application.conf 
+Elasticsearch was configured to provide indexing and search functionality for TheHive.
 
-change the following: 
-* change hostname to your public ip
-* change clustername to the same one as before
-* change hostname under elasticsearch to your public ip
-* then change application baseURL localhost to your public ip address
+```bash
+sudo nano /etc/elasticsearch/elasticsearch.yml
+```
 
-Then you can save by cntrl x then y then enter
+The configuration established the appropriate node settings, cluster configuration, and network connectivity.
 
-You can now start TheHive
+The service was restarted and checked using:
 
-type the following commands: 
-Systemctl start thehive
-Systemctl enable thehive
-systemctl status thehive
+```bash
+sudo systemctl restart elasticsearch
+sudo systemctl status elasticsearch
+```
 
-<img width="1047" height="85" alt="image" src="https://github.com/user-attachments/assets/c93c55d2-b1b5-48ea-8857-7667a5f362be" />
+### Step 5: Install and Configure TheHive
 
+TheHive was configured as the centralized incident response and case management platform.
 
-#### Quick Check 
+The application configuration file was modified to establish communication with Cassandra and Elasticsearch.
 
-Before we continue lets make sure everything is up and running
+```bash
+sudo nano /etc/thehive/application.conf
+```
 
-type the following:
+TheHive was then enabled and started.
 
-systemctl status cassandra.service
-<img width="877" height="70" alt="image" src="https://github.com/user-attachments/assets/7fac999f-d184-488c-8af8-706a0c138ee0" />
+```bash
+sudo systemctl enable --now thehive
+sudo systemctl status thehive
+```
 
+TheHive provides a centralized environment for:
 
-systemctl status elasticsearch.service
-<img width="1181" height="65" alt="image" src="https://github.com/user-attachments/assets/8ff37240-cffd-467e-85af-bc17ad3fbe36" />
+- Security alert management
+- Incident investigation
+- Case creation
+- Observable analysis
+- Investigation task assignment
+- Incident response documentation
 
-systemctl status thehvie.service
-<img width="1046" height="67" alt="image" src="https://github.com/user-attachments/assets/48aab1e2-e495-46c2-a360-17d0bbcfb8ac" />
+### Step 6: Configure Windows Endpoint Monitoring
 
-#### Step 5: access your Hive Webpage
+A Windows 11 virtual machine was configured as the monitored endpoint.
 
+The Wazuh Agent was installed and registered with the Wazuh Manager.
 
+The endpoint provides security telemetry, including:
+
+- Windows security logs
+- Authentication events
+- System activity
+- File integrity events
+- Security-related endpoint activity
+
+Agent connectivity was verified through the Wazuh dashboard, establishing centralized monitoring of the Windows environment.
+
+### Step 7: Integrate Wazuh with Shuffle
+
+Shuffle was configured as the SOAR platform responsible for automating security alert processing.
+
+A webhook was established to receive qualifying security alerts from Wazuh.
+
+The automation workflow performs the following actions:
+
+1. Receives security alert data from Wazuh.
+2. Parses the incoming JSON payload.
+3. Extracts relevant security event information.
+4. Identifies supported indicators of compromise.
+5. Performs threat intelligence enrichment.
+6. Forwards enriched alerts to TheHive.
+7. Sends notifications to the SOC analyst.
+
+This integration reduces the manual effort required to transfer and process security alerts across multiple platforms.
+
+### Step 8: Integrate VirusTotal Threat Intelligence
+
+VirusTotal was integrated into the Shuffle workflow to provide additional context about indicators of compromise.
+
+Supported indicators include:
+
+- File hashes
+- IP addresses
+- Domain names
+- URLs
+
+The threat intelligence workflow retrieves available reputation information and associates relevant findings with the original security alert.
+
+This additional context supports alert prioritization and helps analysts make informed investigation decisions.
+
+API credentials are managed separately from publicly accessible project files.
+
+### Step 9: Automate Security Alert Creation in TheHive
+
+TheHive was integrated with Shuffle using its REST API.
+
+When a qualifying security alert is processed, Shuffle creates a corresponding alert within TheHive.
+
+The automated alert contains relevant information, including:
+
+- Alert title
+- Detection timestamp
+- Alert severity
+- Affected endpoint
+- Wazuh detection rule
+- Security event description
+- Indicators of compromise
+- Threat intelligence findings
+
+SOC analysts can review incoming alerts, create investigation cases, document findings, and determine appropriate response actions.
+
+### Step 10: Configure Automated Email Notifications
+
+An automated notification workflow was configured to inform SOC analysts when qualifying security events are detected.
+
+Email notifications provide relevant incident information, including:
+
+- Security alert summary
+- Affected endpoint
+- Alert severity
+- Detection timestamp
+- Available threat intelligence
+- Investigation details
+
+This enables analysts to receive security notifications without continuously monitoring multiple dashboards.
+
+---
+
+## Automated Incident Response Workflow
+
+```mermaid
+flowchart TD
+    A[Security Event Detected] --> B[Wazuh Generates Alert]
+    B --> C[Shuffle Receives Webhook]
+    C --> D[Extract Alert Information]
+    D --> E{Supported IOC Available?}
+    E -->|Yes| F[VirusTotal Enrichment]
+    E -->|No| G[Process Original Alert]
+    F --> H[Create TheHive Alert]
+    G --> H
+    H --> I[Send Email Notification]
+    I --> J[SOC Analyst Investigation]
+    J --> K[Determine Response]
+    K --> L[Document Findings]
+```
+
+The automated workflow centralizes security event processing and reduces the number of manual steps required during the initial stages of incident response.
+
+Human oversight is maintained throughout the investigation and response process.
+
+---
+
+## Security Event Simulation
+
+Security events were simulated within the controlled lab environment to evaluate the detection and automation capabilities of the SOC infrastructure.
+
+The validation process focused on the following scenarios:
+
+| Security Scenario | Expected Security Outcome |
+|---|---|
+| Failed authentication attempts | Authentication event detection |
+| File integrity modifications | File integrity monitoring alert |
+| Suspicious endpoint activity | Security event generation |
+| Qualifying Wazuh alert | Automated Shuffle workflow execution |
+| Supported indicator of compromise | VirusTotal threat intelligence enrichment |
+| Processed security alert | Automated TheHive alert creation |
+| Qualifying security incident | Email notification to SOC analyst |
+
+All security simulations were conducted within an authorized, isolated lab environment.
+
+---
+
+## Testing and Validation
+
+The SOC environment was evaluated across its core infrastructure, security monitoring, automation, and incident management components.
+
+| Component | Validation |
+|---|---|
+| Cloud Infrastructure | Virtual machines deployed and accessible |
+| Wazuh Manager | SIEM services operational |
+| Wazuh Agent | Windows endpoint connected |
+| Cassandra | Database service operational |
+| Elasticsearch | Indexing service operational |
+| TheHive | Incident management platform accessible |
+| Shuffle | Security workflow configured |
+| Webhook Integration | Wazuh alerts forwarded to Shuffle |
+| VirusTotal | Threat intelligence enrichment integrated |
+| TheHive API | Automated alert creation configured |
+| Email Notifications | Automated notification workflow configured |
+| End-to-End Workflow | Security event processing validated |
+
+---
+
+## Project Results
+
+The completed SOC automation environment demonstrates the integration of multiple cybersecurity technologies into a centralized security operations workflow.
+
+The project establishes the following capabilities:
+
+- Centralized endpoint security monitoring.
+- Automated security alert collection and processing.
+- Threat intelligence enrichment of supported indicators.
+- Automated incident alert creation.
+- Centralized security investigation management.
+- Automated analyst notifications.
+- Reduced manual alert handling.
+- Improved consistency in security event processing.
+
+The environment demonstrates how SIEM and SOAR platforms can work together to streamline security operations and support incident response.
+
+---
+
+## Challenges and Solutions
+
+### Infrastructure Configuration
+
+Deploying multiple security services required careful management of system resources, configuration dependencies, and network communication.
+
+Separating Wazuh and TheHive into dedicated virtual machines provided a more manageable infrastructure.
+
+### Database and Service Dependencies
+
+TheHive relies on supporting database and indexing services.
+
+Service dependencies were addressed through configuration management, service status checks, and troubleshooting of application logs.
+
+### Cross-Platform Integration
+
+Connecting Wazuh, Shuffle, VirusTotal, and TheHive required consistent communication between different security platforms.
+
+Webhooks and REST APIs provided the integration mechanisms required to automate data transfer and security alert processing.
+
+### Alert Data Processing
+
+Security alerts contain multiple fields and nested data structures.
+
+The automation workflow extracts relevant security information and formats it for threat intelligence enrichment and incident management.
+
+### Credential Management
+
+API integrations require authentication credentials.
+
+Sensitive credentials were kept separate from public repository content to reduce the risk of unauthorized access.
+
+---
+
+## Skills Demonstrated
+
+### Security Operations
+
+- SIEM deployment and administration
+- Endpoint security monitoring
+- Security log analysis
+- Threat detection
+- Security alert triage
+- Indicator of compromise analysis
+- Incident response fundamentals
+- Threat intelligence integration
+
+### Security Automation
+
+- SOAR workflow development
+- Automated alert processing
+- REST API integration
+- Webhook configuration
+- JSON data processing
+- Automated incident management
+- Security notification workflows
+
+### Cloud and Infrastructure
+
+- Cloud infrastructure provisioning
+- Linux system administration
+- Windows endpoint administration
+- SSH remote administration
+- Database configuration
+- Network security fundamentals
+- Service troubleshooting
+
+---
+
+## Security Best Practices
+
+The project incorporates the following security considerations:
+
+- Restricting access to cloud-hosted services.
+- Protecting authentication credentials and API keys.
+- Applying least-privilege access controls.
+- Separating security monitoring and incident management services.
+- Avoiding unnecessary public exposure of database services.
+- Using authorized environments for security testing.
+- Maintaining human oversight of incident response decisions.
+
+---
+
+## Project Completion Checklist
+
+- [x] Deploy cloud infrastructure using Vultr.
+- [x] Install and configure Wazuh.
+- [x] Configure Apache Cassandra.
+- [x] Configure Elasticsearch.
+- [x] Install and configure TheHive.
+- [x] Configure Windows endpoint monitoring.
+- [x] Connect Wazuh Agent to Wazuh Manager.
+- [x] Integrate Wazuh with Shuffle.
+- [x] Configure automated security workflows.
+- [x] Integrate VirusTotal threat intelligence.
+- [x] Automate TheHive alert creation.
+- [x] Configure automated email notifications.
+- [x] Validate the end-to-end SOC workflow.
+- [x] Complete project documentation.
+
+---
+
+## Future Improvements
+
+Although the core SOC automation workflow is complete, the environment can be expanded through:
+
+- Sysmon integration for enhanced endpoint telemetry.
+- Custom Wazuh detection rules.
+- MITRE ATT&CK detection mapping.
+- Automated phishing analysis.
+- Alert deduplication and correlation.
+- Severity-based incident prioritization.
+- Automated endpoint isolation with analyst approval.
+- Additional Windows and Linux endpoints.
+- Mean Time to Detect (MTTD) measurement.
+- Mean Time to Respond (MTTR) measurement.
+- Security operations reporting dashboards.
+
+---
+
+## Conclusion
+
+This project demonstrates the practical implementation of a Security Operations Center automation environment through the integration of Wazuh, Shuffle, TheHive, and VirusTotal.
+
+By combining centralized security monitoring, automated threat intelligence enrichment, incident management, and analyst notifications, the project illustrates how security automation can improve operational efficiency and support incident response.
+
+The project provided hands-on experience with technologies and workflows commonly used in SOC environments while strengthening practical knowledge of cybersecurity, cloud infrastructure, security automation, and system administration.
+
+---
+
+## References
+
+- [Wazuh Documentation](https://documentation.wazuh.com/)
+- [TheHive Documentation](https://docs.strangebee.com/)
+- [Shuffle SOAR](https://shuffler.io/)
+- [VirusTotal Documentation](https://docs.virustotal.com/)
+- [Apache Cassandra](https://cassandra.apache.org/)
+- [Elasticsearch](https://www.elastic.co/)
+- [Vultr Documentation](https://docs.vultr.com/)
+- [MITRE ATT&CK Framework](https://attack.mitre.org/)
+
+---
+
+## Author
+
+**Md Al Minhaz**
+
+Cybersecurity | Security Operations | Cloud Security | Security Automation
+
+[GitHub](https://github.com/Mdalminhaz)
+
+---
+
+*This project was developed for educational purposes and hands-on cybersecurity experience within an authorized lab environment.*
 
 
